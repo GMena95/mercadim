@@ -1,1 +1,1 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"SEU.PACOTE.AQUI","sha256_cert_fingerprints":["SEU:SHA256:AQUI"]}}]
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"gmena.mercadim","sha256_cert_fingerprints":["SD0:9E:8F:3D:E6:30:03:E6:46:40:1F:C2:5F:B7:C5:64:10:05:D0:5D:17:58:38:A6:9A:03:A0:A5:5D:FC:B8:E7"]}}]
