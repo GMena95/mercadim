@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8483f"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Mercadim</title>
+<style>
+:root{--ink:#17324d;--bg:#e8f4f1;--card:#fff;--red:#e8483f;--yel:#ffc93c;--grn:#138a5e;--blu:#2463c9}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.4 "Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;padding-bottom:90px}
+header{background:var(--card);padding:26px 16px 12px;position:relative}
+header:before{content:"";position:absolute;inset:0 0 auto;height:16px;background:repeating-linear-gradient(90deg,var(--red) 0 28px,#fff 28px 56px);border-bottom:3px solid var(--ink)}
+h1{font:900 28px "Arial Black",Impact,sans-serif}h2{font-size:18px;margin-bottom:8px}
+main{max-width:1050px;margin:auto;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:14px;box-shadow:4px 4px 0 #17324d33}
+.kpi b{font-size:22px;display:block}
+.bar{height:10px;background:#dbe5ea;border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--grn)}
+button{font:700 14px "Trebuchet MS",system-ui,sans-serif;border:2px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);padding:7px 11px;cursor:pointer}
+button:hover:not(:disabled){background:var(--yel)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blu)}
+.main{background:var(--red);color:#fff;font-size:18px;padding:12px}
+.badge{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700;background:#e4ecf5;margin:2px}
+.g{background:#c9f0dc}.y{background:#ffedb0}.r{background:#ffd3cf}.b{background:#d5e5ff}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+input{width:90px;font:700 17px system-ui,sans-serif;padding:5px;border:2px solid var(--ink);border-radius:8px}
+.event{background:#fff6d6;margin-bottom:14px}
+.opt{text-align:left;width:100%}.opt small{display:block;font-weight:400}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--ink);padding:10px;display:flex;gap:10px;justify-content:center}
+dialog{border:3px solid var(--ink);border-radius:16px;padding:18px;width:min(440px,92vw);margin:auto;color:var(--ink)}
+dialog::backdrop{background:#17324daa}
+svg{width:100%;height:auto}
+.ico{font-size:34px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px;justify-content:safe center}nav button{white-space:nowrap}nav .on{background:var(--ink);color:#fff}
+footer[hidden]{display:none}.w{width:100%;max-width:360px}.big{font-size:64px;font-weight:900}.sup{border-top:1px dashed #9ab;padding:8px 0}
+table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid #ccd;text-align:left}ul{padding-left:20px}
+.event{animation:pop .3s}@keyframes pop{from{transform:scale(.97)}}button{transition:background .2s}.noanim *{animation:none!important;transition:none!important}
+button,select,input{min-height:44px}input[type=checkbox]{width:22px;min-height:22px}main>.card{margin-bottom:12px}*{-webkit-tap-highlight-color:transparent}
+select{font:700 16px system-ui,sans-serif;padding:5px;border:2px solid var(--ink);border-radius:8px;color:var(--ink);background:#fff}
+body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}header{padding-top:max(26px,calc(env(safe-area-inset-top) + 18px))}
+</style>
+</head>
+<body>
+<header><h1 id="title">Comércio de Bairro</h1><p id="sub">30 dias para fazer o Mercadim girar.</p></header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<footer id="foot"></footer>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+// Para criar uma loja nova, basta adicionar um objeto aqui.
+// produto: [id, ícone, nome, custo, preço de referência, demanda base, validade em dias, lote, elasticidade]
+const STORES={
+ mercado:{icon:"🛒",name:"Mercadinho",desc:"Giro diário e margem moderada. Cuidado com a validade.",cash:700,fixed:60,clima:{sol:1,chuva:.85,calor:1,frio:1.05},
+  p:[["pao","🥖","Pão francês",.5,.95,80,2,50,1.4],["leite","🥛","Leite 1L",4,5.8,22,8,12,1.8],["arroz","🍚","Arroz 5kg",19,26,5,25,5,2],["banana","🍌","Banana (kg)",3,5.5,14,4,10,1.5]]},
+ lanche:{icon:"🥟",name:"Lanchonete e Pastelaria",desc:"Margem gorda, mas o clima manda e a sobra estraga rápido.",cash:600,fixed:90,clima:{sol:1.1,chuva:.6,calor:.95,frio:1.15},
+  p:[["pastel","🥟","Pastel",2.8,8,18,2,10,1.6],["coxinha","🍗","Coxinha",2.5,7,13,2,10,1.6],["caldo","🥤","Caldo de cana",2,6.5,12,1,10,1.5]]},
+ conv:{icon:"🏪",name:"Conveniência e Variedades",desc:"Emergências do bairro. Preço é reparado e item parado encalha.",cash:750,fixed:65,clima:{sol:1,chuva:1.15,calor:1.2,frio:.9},
+  p:[["refri","🥤","Bebida gelada",3,6.5,15,20,12,2],["snack","🍫","Salgadinho",3.5,7,11,12,10,1.9],["pilha","🔋","Pilhas",6,12.5,4,14,6,1.4],["guarda","☂️","Guarda-chuva",11,24,2,12,4,1.6]]}
+};
+const CLIMA={sol:"☀️ Sol",chuva:"🌧️ Chuva",calor:"🔥 Calorão",frio:"🧥 Friozinho"};
+// opção: [texto, impacto mostrado, efeitos, risco?: [chance, efeitos, aviso]]
+// efeitos: cash, rep, dem (movimento), disc (preço), lose (fração do estoque), lot (lotes comprados), off (desconto no lote)
+const EVENTS=[
+ ["🚚","Fornecedor local com sobra","Ele oferece 2 lotes do carro-chefe com 35% de desconto.",[["Comprar os 2 lotes","Estoque sobe; risco de encalhe",{lot:2,off:.35}],["Recusar","Sem mudança",{}]]],
+ ["🌧️","Céu fechando","A rua pode esvaziar hoje.",[["Fazer entrega no bairro","R$ 30; movimento +15%, reputação +2",{cash:-30,dem:1.15,rep:2}],["Esperar passar","Movimento -20%",{dem:.8}]]],
+ ["📣","Promoção do dia","Vale chamar a vizinhança?",[["Desconto de 15%","Preço -15% e mais movimento",{disc:.15,dem:1.15,rep:2}],["Panfletar","R$ 40; movimento +20%",{cash:-40,dem:1.2}],["Deixar como está","Sem mudança",{}]]],
+ ["🔧","Geladeira fazendo barulho","Pode ser nada. Pode ser o motor.",[["Chamar o técnico","R$ 70; sem risco",{cash:-70}],["Arriscar","50% de chance de perder 30% do estoque",{},[.5,{lose:.3,rep:-2},"A geladeira parou!"]]]],
+ ["🎉","Festa na rua de cima","Pico de gente no bairro.",[["Contratar um ajudante","R$ 50; movimento +60%",{cash:-50,dem:1.6}],["Dar conta sozinho","+25% de movimento; pode gerar fila",{dem:1.25},[.4,{rep:-4},"A fila irritou clientes."]]]],
+ ["🧓","Dona Cida pede fiado","Cliente fiel de muitos anos.",[["Anotar no caderninho","R$ -25 agora; reputação +6; pode voltar com gorjeta",{cash:-25,rep:6},[.7,{cash:35},"Dona Cida pagou com um agrado."]],["Negar com jeitinho","Reputação -4",{rep:-4}]]],
+ ["📋","Visita da vigilância","O fiscal quer ver a loja.",[["Fazer faxina caprichada","R$ 45; reputação +4",{cash:-45,rep:4}],["Confiar na sorte","35% de chance de multa de R$ 120",{},[.35,{cash:-120,rep:-5},"Multa aplicada."]]]],
+ ["⚽","Jogo decisivo na TV","O bairro vai assistir junto.",[["Decorar a fachada","R$ 25; movimento +30%",{cash:-25,dem:1.3}],["Ignorar","Sem mudança",{}]]],
+ ["🤝","Associação do bairro","Pedem patrocínio para a gincana.",[["Patrocinar","R$ 60; reputação +9",{cash:-60,rep:9}],["Doar produtos","10% do estoque; reputação +6",{lose:.1,rep:6,gift:1}],["Passar a vez","Reputação -2",{rep:-2}]]]
+];
+// Fornecedores: [ícone, nome, fator de custo, fator de lote, fator de validade, índices dos produtos]. Máx. 3.
+const SUPS=[["🏭","Atacadão Central",.88,2,1,[0,1,2,3]],["🚚","Distribuidora da Praça",1,1,1,[0,1,2,3]],["🌱","Produtor Local",1.14,.5,1.5,[0,2]]];
+// Cartões com efeito atrasado: later:[dias, efeito, aviso]
+EVENTS.push(
+["📻","Alerta de temporal","A chuva forte chega em 2 dias.",[["Montar um toldo","R$ 40; em 2 dias movimento +10%",{cash:-40,later:[2,{w:"chuva",dem:1.1},"O temporal chegou, e o toldo segurou a freguesia."]}],["Não fazer nada","Em 2 dias movimento -30%",{later:[2,{w:"chuva",dem:.7},"O temporal esvaziou a rua."]}]]],
+["⛽","Aviso de reajuste","Os fornecedores vão subir os preços em 2 dias.",[["Negociar","R$ 50; em 2 dias custos +8%",{cash:-50,later:[2,{cost:1.08},"Reajuste negociado em vigor."]}],["Aceitar","Em 2 dias custos +25% (dá para estocar antes)",{later:[2,{cost:1.25},"O reajuste chegou: custos 25% maiores."]}]]],
+["🚧","Obra anunciada","A rua entra em obra daqui a 3 dias.",[["Encomendar placas","R$ 35; em 3 dias movimento -8%",{cash:-35,later:[3,{dem:.92},"A obra começou. As placas ajudaram."]}],["Ignorar","Em 3 dias movimento -35%",{later:[3,{dem:.65},"A obra atrapalhou o acesso."]}]]]);
+const KEY="mercadim_v3",$=id=>document.getElementById(id);
+const R=v=>(+v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const rnd=a=>a[rng()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let D={S:null,rank:[],cfg:{anim:true,confirm:true,sound:true},ach:{},daily:{}},S=null,tab="loja",pick=null,memOnly=false;
+function load(d){D={S:d.S||null,rank:d.rank||[],ach:d.ach||{},daily:d.daily||{},cfg:{anim:true,confirm:true,sound:true,...d.cfg}};S=D.S}
+try{
+ const d=JSON.parse(localStorage.getItem(KEY));
+ if(d)load(d);else{const v2=JSON.parse(localStorage.getItem("comerciobairro_v2"));if(v2)D.rank=v2.rank||[];else{const v1=JSON.parse(localStorage.getItem("girocartas"));if(v1?.hist)D.rank=v1.hist.map(c=>({nome:"Ciclo v1",tipo:c.loja,caixa:c.caixa,score:c.score,nota:c.rank}))}}
+}catch(e){memOnly=true}
+function save(){D.S=S;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){memOnly=true}}
+const store=()=>STORES[S.type];
+const prods=()=>store().p.map(([id,ic,name,cost,ref,base,shelf,lot,el])=>({id,ic,name,cost,ref,base,shelf,lot,el}));
+const qty=id=>S.stock[id].reduce((a,b)=>a+b.q,0);
+const weather=()=>rnd(["sol","sol","sol","chuva","calor","frio"]);
+const period=d=>d<=10?["💵 Início do mês (pagamento)",1.2]:d<=22?["📅 Meio do mês",1]:["🪙 Fim / virada do mês",.82];
+const offers=i=>SUPS.map((s,j)=>{if(!s[5].includes(i))return;const p=prods()[i],lot=Math.max(1,Math.round(p.lot*s[3]));return{j,s,lot,unit:Math.round(p.cost*s[2]*S.mult[j][i]*(S.upg.bal?.96:1)*100)/100,val:Math.ceil(p.shelf*s[4])+(S.upg.frz?1:0)}}).filter(Boolean);
+function cost(i){const p=prods()[i],b=S.stock[p.id],q=qty(p.id);return q?b.reduce((a,x)=>a+x.q*x.c,0)/q:Math.min(...offers(i).map(o=>o.unit))}
+function start(daily){
+ let type,name,bairro="",slogan="",diff="media",seed=0;
+ if(daily){seed=dayKey();type=Object.keys(STORES)[seed%3];name="Desafio "+new Date().toLocaleDateString("pt-BR")}
+ else{type=pick;name=$("n").value.trim();if(!name){$("n").focus();return}bairro=$("b").value.trim();slogan=$("o").value.trim();diff=$("d").value}
+ const t=STORES[type],k={leve:.7,media:1,dificil:1.35}[diff];
+ S={type,name,bairro,slogan,diff,k,seed,day:1,cash:t.cash,start:t.cash,rep:60,price:{},stock:{},hist:[t.cash],queue:[],log:[],rev:0,buys:0,waste:0,wasteQ:0,miss:0,over:null,pay:0,sp:0,bonus:0,updisc:0,staff:{},upg:{},wk:{rev:0,waste:0,miss:0}};
+ seedDay();S.fc=[0,1,2,3].map(weather);S.mult=SUPS.map(()=>t.p.map(()=>.92+rng()*.16));
+ t.p.forEach(p=>{S.price[p[0]]=p[4];S.stock[p[0]]=[]});S.goals=mkGoals();
+ pick=null;newDay();tab="forn";addEventListener("error",e=>{if(memOnly)return;console.warn("Mercadim err:",e.message||e)});render();
+}
+function newDay(){
+ seedDay();S.ev=rng()<.75?rng()*EVENTS.length|0:null;S.choice=null;S.dem=1;S.disc=0;S.note="";S.news=[];
+ S.queue=S.queue.filter(q=>{if(q.day>S.day)return true;const f=q.fx;if(f.w)S.fc[0]=f.w;S.dem*=f.dem||1;if(f.cost)S.mult=S.mult.map(r=>r.map(m=>m*f.cost));S.news.push(q.msg);return false});
+ save();
+}
+function expected(p){
+ const w=S.fc[0],price=S.price[p.id]*(1-S.disc),pf=Math.min(1.9,Math.pow(p.ref/Math.max(price,.01),p.el*(price>p.ref*1.25?1.6:1)));
+ let d=p.base*pf*store().clima[w]*(.55+S.rep/135)*S.dem*(S.staff.cx?1.08:1)*(S.upg.plc?1.08:1)*(S.upg.ent&&w=="chuva"?1.2:1)*period(S.day)[1]*(S.day%7==6||S.day%7==0?1.2:1);
+ if(p.id=="guarda")d*=w=="chuva"?3:.5;
+ if(p.id=="caldo"||p.id=="refri")d*=w=="calor"?1.4:w=="frio"?.7:1;
+ return d;
+}
+function metrics(p,i){
+ const pr=S.price[p.id]*(1-S.disc),c=cost(i),m=pr-c,x=S.price[p.id]/p.ref;
+ const [t,k]=x<=.9?["Agressivo","b"]:x<=1.08?["Justo","g"]:x<=1.25?["Salgado","y"]:["Caro demais","r"];
+ return `<span class="badge ${k}">${t}</span><div>Custo ${R(c)} | Margem <b style="color:var(${m>0?"--grn":"--red"})">${R(m)} (${pr?Math.round(m/pr*100):0}%)</b></div><div>Procura prevista: <b>~${Math.round(expected(p))} un.</b></div>`;
+}
+function setPrice(i,v){const p=prods()[i];S.price[p.id]=Math.max(0,Math.round((+v||0)*100)/100);save();$("m"+i).innerHTML=metrics(p,i)}
+function step(i,d){const id=prods()[i].id;setPrice(i,S.price[id]+d);$("i"+i).value=S.price[id].toFixed(2)}
+function addLot(i,q,c,val){const b=S.stock[prods()[i].id];b.push({q,c,left:val});b.sort((a,z)=>a.left-z.left)}
+function buy(i,j){
+ const o=offers(i).find(o=>o.j==j),total=o.unit*o.lot;if(S.cash<total)return;
+ S.cash-=total;S.buys+=total;snd(0);addLot(i,o.lot,o.unit,o.val);save();render();
+}
+function take(id,n){const b=S.stock[id];while(n>0&&b.length){const k=Math.min(n,b[0].q);b[0].q-=k;n-=k;if(!b[0].q)b.shift()}}
+const lotCost=f=>{const p=prods()[0];return p.cost*p.lot*f.lot*(1-f.off)};
+function apply(f){
+ S.cash+=f.cash||0;S.rep=clamp(S.rep+(f.rep||0),0,100);S.dem*=f.dem||1;if(f.disc)S.disc=f.disc;
+ if(f.lose)prods().forEach(p=>{let n=Math.floor(qty(p.id)*f.lose);if(!f.gift)S.wasteQ+=n;while(n>0){const k=Math.min(n,S.stock[p.id][0].q);if(!f.gift)S.waste+=k*S.stock[p.id][0].c;take(p.id,k);n-=k}});
+ if(f.lot){const p=prods()[0],c=lotCost(f);S.cash-=c;S.buys+=c;addLot(0,p.lot*f.lot,p.cost*(1-f.off),p.shelf)}
+ if(f.later){const [n,fx,msg]=f.later;S.queue.push({day:S.day+n,fx,msg});if(fx.w)S.fc[n]=fx.w}
+}
+function choose(i){
+ const [t,,f,risk]=EVENTS[S.ev][3][i];apply(f);S.note="Você escolheu: "+t+". ";
+ if(risk&&rng()<risk[0]){apply(risk[1]);S.note+=risk[2]}
+ S.choice=i;save();render();
+}
+function closeDay(){
+ if(S.ev!==null&&S.choice===null)return;
+ seedDay();let rev=0,miss=0,waste=0,ratio=0,lines="",f=S.staff.rp?.5:1;const list=prods();
+ list.forEach(p=>{
+  const want=Math.round(expected(p)*(.82+rng()*.36)),n=Math.min(want,qty(p.id));let lost=0;
+  take(p.id,n);rev+=n*S.price[p.id]*(1-S.disc);miss+=want-n;ratio+=S.price[p.id]/p.ref/list.length;
+  S.stock[p.id]=S.stock[p.id].filter(b=>{if(--b.left>0)return true;lost+=b.q;waste+=b.q*b.c*f});
+  lost=Math.round(lost*f);S.wasteQ+=lost;lines+=`<div>${p.ic} ${p.name}: <b>${n}</b> vendidos${want>n?`, faltaram ${want-n}`:""}${lost?`, ${lost} vencidos`:""}</div>`;
+ });
+ S.rep=clamp(S.rep+(ratio<=1.08?2+(S.upg.fid?1:0):ratio>1.25?-5:-1)-(miss>5?3:0)+(S.staff.at?1:0),0,100);
+ const pay=payroll();S.pay+=pay;S.cash+=rev-store().fixed-pay;S.rev+=rev;S.miss+=miss;S.waste+=waste;S.wk.rev+=rev;S.wk.waste+=waste;S.wk.miss+=miss;const gm=weekEnd();S.hist.push(S.cash);S.log.push({d:S.day,v:rev});
+ const head=`<h2>Resumo do dia ${S.day}</h2>${lines}<p class="row"><span class="badge g">Vendas ${R(rev)}</span><span class="badge y">Custo fixo ${R(store().fixed)}</span><span class="badge r">Perdas ${R(waste)}</span>${pay?`<span class="badge">Equipe ${R(pay)}</span>`:""}</p>${gm}<p>Caixa: <b>${R(S.cash)}</b></p>`;
+ if(S.day>=30||S.cash< -150)finish();
+ else{S.day++;S.fc.shift();S.fc.push(weather());S.mult=S.mult.map(r=>r.map(m=>clamp(m+(1-m)*.15+(rng()-.5)*.14,.8,1.35)));newDay()}
+ snd(S.over?3:1);render();modal(head,S.over?"Ver fechamento":"Abrir o próximo dia");
+}
+function finish(){
+ const left=prods().reduce((a,p)=>a+S.stock[p.id].reduce((t,b)=>t+b.q*b.c,0),0),broke=S.cash< -150;
+ const score=Math.round(clamp((S.cash+left*.5-S.start)/60+S.rep*.35-S.waste/50+S.bonus,0,100));
+ const nota=broke?"F":score>=85?"S":score>=70?"A":score>=50?"B":score>=30?"C":"D";
+ S.over={score,nota,broke};ACH.forEach(a=>{if(a[3]())D.ach[a[1]]=1});if(S.seed)D.daily={date:S.seed,score:Math.max(score,D.daily.date==S.seed?D.daily.score:0)};
+ D.rank.push({nome:S.name,tipo:S.seed?"Desafio diário":store().name,caixa:S.cash,score,nota});D.rank.sort((a,b)=>b.score-a.score||b.caixa-a.caixa);D.rank=D.rank.slice(0,10);save();
+}
+function modal(html,ok,fn){
+ const d=$("dlg");d.innerHTML=html+`<div class="row"><button class="main" id="ok">${ok}</button>${fn?'<button id="no">Cancelar</button>':""}</div>`;
+ $("ok").onclick=()=>{d.close();fn&&fn()};if(fn)$("no").onclick=()=>d.close();d.showModal();
+}
+const ask=(msg,fn)=>D.cfg.confirm?modal(`<h2>Confirmar</h2><p>${msg}</p>`,"Sim",fn):fn();
+const newGame=()=>ask("Encerrar o jogo atual e escolher outra loja?",()=>{S=null;pick=null;tab="loja";save();render()});
+function choosing(k){pick=k;render()}
+function toggle(k){D.cfg[k]=!D.cfg[k];save();render()}
+function exportSave(){
+ const t=JSON.stringify(D),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));a.download="mercadim-save.json";a.click();
+ modal(`<h2>Save em JSON</h2><p>Se o download não começar, copie o texto.</p><textarea rows="6" style="width:100%">${esc(t)}</textarea>`,"Fechar");
+}
+async function importSave(f){
+ const old=JSON.stringify(D);
+ try{const d=JSON.parse(await f.text());if(!d.cfg||!Array.isArray(d.rank))throw 0;load(d);render();save();modal("<p>Save importado.</p>","OK")}
+ catch(e){load(JSON.parse(old));render();modal("<p>Arquivo inválido. Use um save exportado pelo jogo.</p>","OK")}
+}
+const card=(h,b,c="")=>`<div class="card ${c}"><h2>${h}</h2>${b}</div>`;
+function chart(){
+ const h=S.hist,max=Math.max(...h,100),min=Math.min(...h,-150),Y=v=>10+(max-v)/(max-min)*170,X=i=>60+i*530/30;
+ return card("Evolução do caixa",`<svg viewBox="0 0 600 190" role="img" aria-label="Caixa por dia">${[max,0,-150].map(v=>`<line x1="60" x2="590" y1="${Y(v)}" y2="${Y(v)}" stroke="#888" stroke-dasharray="4"/><text x="0" y="${Y(v)+4}" font-size="11">${Math.round(v)}</text>`).join("")}<polyline fill="none" stroke="#2463c9" stroke-width="4" points="${h.map((v,i)=>X(i)+","+Y(v))}"/></svg>`);
+}
+const info=()=>`<p>${[S.bairro,S.slogan].filter(Boolean).map(esc).join(" | ")}</p>`;
+function vStart(){
+ if(pick){const t=STORES[pick];return card(t.icon+" Conte sobre a sua loja",`<p><label>Nome da loja (obrigatório)<br><input class="w" id="n" maxlength="40" value="${{mercado:"Mercadinho Boa Vizinhança",lanche:"Pastelaria da Praça",conv:"Conveniência da Esquina"}[pick]||t.name}"></label></p><p><label>Bairro / Rua (opcional)<br><input class="w" id="b" maxlength="50"></label></p><p><label>Observação / Slogan (opcional)<br><input class="w" id="o" maxlength="80"></label></p><p><label>Dificuldade das metas<br><select id="d" class="w"><option value="leve">Leve</option><option value="media" selected>Média</option><option value="dificil">Difícil (mais prêmio e risco)</option></select></label></p><div class="row"><button class="main" onclick="start(0)">Abrir o Dia 1</button><button onclick="choosing(null)">Voltar</button></div>`)}
+ return `<h2>Escolha sua loja</h2><div class="grid">${Object.entries(STORES).map(([k,t])=>card(t.icon+" "+t.name,`<p>${t.desc}</p><p class="row"><span class="badge g">Caixa ${R(t.cash)}</span><span class="badge y">Fixo ${R(t.fixed)}/dia</span></p><button class="main" onclick="choosing('${k}')">Escolher</button>`)).join("")}</div>`+card("📆 Desafio do dia",`<p>Mesmo cenário para todos hoje. ${D.daily.date==dayKey()?"Seu melhor hoje: <b>"+D.daily.score+" pts</b>.":""}</p><button class="main" onclick="start(1)">Jogar o desafio</button>`);
+}
+function vEnd(){
+ const o=S.over,l=[...S.log].sort((a,b)=>b.v-a.v),best=l[0],worst=l[l.length-1];
+ const seals=ACH.map(a=>[a[0],a[1],a[2],a[3]()]);
+ return card(`${o.broke?"💥 Falência":"🏁 Fim do ciclo"}: ${esc(S.name)}`,info()+`<div class="big">${o.nota}</div><p><b>${o.score} pontos</b></p>${[["Saldo inicial",R(S.start)],["Saldo final",R(S.cash)],["Faturamento",R(S.rev)],["Compras",R(S.buys)],["Perdas por validade/imprevistos",`${S.wasteQ} un. (${R(S.waste)})`],["Equipe e melhorias",R(S.pay+S.sp)],["Bônus de metas","+"+S.bonus+" pts"],["Faltaram em estoque",S.miss+" un."],["Melhor dia",`${best.d} (${R(best.v)})`],["Pior dia",`${worst.d} (${R(worst.v)})`]].map(([a,b])=>`<div>${a}: <b>${b}</b></div>`).join("")}<p><small>Pontos = lucro ÷ 60 (sobra vale metade) + reputação × 0,35 − perdas ÷ 50, de 0 a 100.</small></p><h2>Selos</h2>${seals.map(s=>`<span class="badge ${s[3]?"g":""}" style="opacity:${s[3]?1:.45}">${s[3]?s[0]:"🔒"} ${s[1]}: ${s[2]}</span>`).join("")}<p><button class="main" onclick="S=null;save();render()">Jogar novamente</button></p>`,"event")+chart();
+}
+function vLoja(){
+ if(!S)return vStart();if(S.over)return vEnd();
+ let ev=card("😌 Dia tranquilo","Sem imprevistos.","event");
+ if(S.ev!==null){const [ic,t,d,opts]=EVENTS[S.ev];ev=card(ic+" "+t,`<p>${d}</p>`+(S.choice===null?`<div class="grid">${opts.map((o,i)=>{const f=o[2],c=f.lot?lotCost(f):-(f.cash||0),no=(c>0&&S.cash<c)||(f.gift&&!prods().some(p=>qty(p.id)>=10));return `<button class="opt" ${no?"disabled":""} onclick="choose(${i})">${o[0]}<small>${o[1]}${f.lot?` (${R(c)})`:""}</small></button>`}).join("")}</div>`:`<p><b>${S.note}</b></p>`),"event")}
+ const news=S.news.map(n=>`<p class="card r">🔔 ${n}</p>`).join("")+S.queue.map(q=>`<p class="badge y">⏳ Efeito previsto para o dia ${q.day}</p>`).join("");
+ const kpi=[["Dia",S.day+" de 30"],["Caixa",R(S.cash)],["Reputação","⭐ "+S.rep+"/100"],["Época",period(S.day)[0]]].map(([a,b])=>`<div class="card kpi">${a}<b>${b}</b></div>`).join("");
+ return `<div class="grid">${kpi}</div>`+goalCard()+card("Tempo",`<div class="row">${S.fc.map((w,i)=>`<span class="badge ${i?"":"b"}">${i?"Dia "+(S.day+i):"Hoje"}: ${CLIMA[w]}</span>`).join("")}</div>`)+"<br>"+news+ev+`<div class="grid">${prods().map((p,i)=>{const q=qty(p.id),b=S.stock[p.id];return card(p.ic+" "+p.name,`<div>Estoque: <b>${q} un.</b> ${q<expected(p)?'<span class="badge r">Estoque baixo</span>':""}${q>expected(p)*3?'<span class="badge y">Risco de encalhe</span>':""}</div><small>${b.map(l=>`${l.q} un. vencem em ${l.left}d`).join("; ")||"Compre na aba Fornecedores"}</small><div class="row"><button aria-label="Baixar preço" onclick="step(${i},-.25)">−</button><input id="i${i}" aria-label="Preço de ${p.name}" type="number" step=".05" min="0" value="${S.price[p.id].toFixed(2)}" oninput="setPrice(${i},this.value)"><button aria-label="Subir preço" onclick="step(${i},.25)">+</button></div><div id="m${i}">${metrics(p,i)}</div>`)}).join("")}</div>`+chart();
+}
+function vForn(){
+ if(!S||S.over)return card("Fornecedores","Abra uma loja para ver o catálogo.");
+ return `<p class="row"><span class="badge g">Caixa ${R(S.cash)}</span><span class="badge">Preços mudam todo dia. Cada compra vira um lote.</span></p><div class="grid">${prods().map((p,i)=>{const os=offers(i),min=Math.min(...os.map(o=>o.unit));return card(p.ic+" "+p.name,`<small>Estoque ${qty(p.id)} un. | procura hoje ~${Math.round(expected(p))}</small>`+os.map(o=>`<div class="sup">${o.s[0]} <b>${o.s[1]}</b><div>${R(o.unit)}/un. ${o.unit==min?'<span class="badge g">Menor preço</span>':""} dura ${o.val}d</div><button ${S.cash<o.unit*o.lot?"disabled":""} onclick="buy(${i},${o.j})">Comprar ${o.lot} por ${R(o.unit*o.lot)}</button></div>`).join(""))}).join("")}</div>`;
+}
+const vRank=()=>card("🏆 Ranking local",D.rank.length?`<div style="overflow-x:auto"><table><tr><th>#</th><th>Loja</th><th>Tipo</th><th>Saldo</th><th>Pontos</th><th>Nota</th></tr>${D.rank.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c.nome)}</td><td>${esc(c.tipo)}</td><td>${R(c.caixa)}</td><td>${+c.score}</td><td>${esc(c.nota)}</td></tr>`).join("")}</table></div>`:"Conclua um ciclo para entrar no ranking.");
+const vConf=()=>card("⚙️ Configurações",`<p><label><input type="checkbox" ${D.cfg.anim?"checked":""} onchange="toggle('anim')"> Animações e transições</label></p><p><label><input type="checkbox" ${D.cfg.sound?"checked":""} onchange="toggle('sound')"> Sons e vibração</label></p><p><label><input type="checkbox" ${D.cfg.confirm?"checked":""} onchange="toggle('confirm')"> Confirmar antes de apagar ou reiniciar</label></p><div class="row"><button onclick="newGame()">Novo jogo</button><button onclick="exportSave()">Exportar save</button><label>Importar save <input type="file" accept=".json" style="width:auto" onchange="importSave(this.files[0])"></label></div><div class="row"><button onclick="ask('Limpar o ranking?',()=>{D.rank=[];save();render()})">Limpar ranking</button><button onclick="ask('Apagar jogo e ranking?',()=>{D.rank=[];S=null;pick=null;save();render()})">Resetar tudo</button></div>`)+"<br>"+card("Regras rápidas","<ul><li>O estoque começa zerado: compre antes de fechar o dia.</li><li>Decida o cartão do dia para poder avançar.</li><li>Lotes que vencem primeiro saem primeiro.</li><li>Preço alto e falta de produto derrubam a reputação.</li><li>Cada semana tem uma meta: cumpra para ganhar prêmio, falhe e perca reputação.</li><li>Caixa abaixo de -R$ 150 é falência.</li></ul>");
+const vNotas=()=>card("📝 Versão atual: v3.0",`<h2>v3.0</h2><ul><li>Equipe (3 funcionários) e 5 melhorias permanentes na aba Negócio.</li><li>Metas semanais com dificuldade escolhida no início e prêmios variados.</li><li>Desafio do dia, conquistas que persistem entre ciclos.</li><li>Sons e vibração, toques maiores, instalável (PWA) e offline.</li></ul><h2>v2.0</h2><ul><li>Novo nome: Mercadim; nome, bairro e slogan da loja.</li><li>Estoque inicial zerado e aba de Fornecedores (3 fornecedores, custos flutuantes).</li><li>Validade por lote, época do mês e previsão de 3 dias.</li><li>Eventos com efeito atrasado, fechamento detalhado e selos.</li><li>Ranking local, configurações e notas da versão.</li></ul><h2>v1.0</h2><ul><li>Base inicial: 3 lojas, preços e margem, cartões de decisão, gráfico de caixa e ciclo de 30 dias.</li></ul><h2>Próximos passos / Em evolução</h2><p>Ideias: novos comércios, anúncios (exigem empacotamento nativo), ranking online e mais eventos.</p>`);
+function render(){
+ document.body.classList.toggle("noanim",!D.cfg.anim);
+ $("title").textContent=S?store().icon+" "+S.name:"Mercadim";
+ $("sub").textContent=S?["Mercadim",store().name,S.bairro,S.slogan].filter(Boolean).join(" | "):"30 dias para fazer o Mercadim girar.";
+ $("nav").innerHTML=[["loja","🏪 Loja"],["forn","🚚 Fornecedores"],["neg","🏗️ Negócio"],["rank","🏆 Ranking"],["conf","⚙️ Configurações"],["notas","📝 Notas da versão"]].map(([k,n])=>`<button class="${tab==k?"on":""}" onclick="tab='${k}';render()">${n}</button>`).join("");
+ $("app").innerHTML=(memOnly?'<p class="badge r">Sem salvamento neste ambiente. Abra o arquivo no navegador.</p>':"")+({loja:vLoja,forn:vForn,neg:vNeg,rank:()=>vRank()+"<br>"+vAch(),conf:vConf,notas:vNotas})[tab]();
+ const wait=S&&S.ev!==null&&S.choice===null;
+ $("foot").hidden=!(S&&!S.over&&(tab!="rank"&&tab!="conf"&&tab!="notas"));
+ $("foot").innerHTML=S?`<button class="main" ${wait?"disabled":""} onclick="closeDay()">${wait?"Decida o cartão na aba Loja":"Fechar dia "+S.day}</button>`:"";
+}
+let _s=null;const rng=()=>{if(_s==null)return Math.random();_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const seedDay=()=>{_s=S&&S.seed?(S.seed+S.day*977)|0:null},dayKey=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+let ac;function snd(t){if(!D.cfg.sound)return;try{navigator.vibrate&&navigator.vibrate(t==4?[60,40,60]:25);ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[520,660,880,330,260][t];g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.12)}catch(e){}}
+const STAFF=[["cx","🧾","Caixa",28,"Atendimento rápido: procura +8%"],["rp","📦","Repositor",22,"Prateleira organizada: perdas por validade -50%"],["at","😊","Atendente",25,"Clientes bem tratados: reputação +1 por dia"]];
+const UPG=[["frz","❄️","Freezer maior",220,"Lotes novos duram +1 dia"],["plc","💡","Placa luminosa",150,"Procura +8%"],["bal","⚖️","Balança e etiquetas",120,"Compras 4% mais baratas"],["fid","🏷️","Cartão fidelidade",180,"Preço justo rende +1 reputação por dia"],["ent","🛵","Entrega no bairro",200,"Procura +20% em dias de chuva"]];
+const ACH=[["🗓️","Portas abertas","chegar ao dia 30",()=>!S.over.broke],["💰","Caixa no azul","terminar acima do saldo inicial",()=>S.cash>S.start],["⭐","Querido do bairro","reputação 80+",()=>S.rep>=80],["♻️","Sem desperdício","perdas abaixo de R$ 60",()=>S.waste<60&&S.rev>500],["📦","Prateleira cheia","menos de 40 un. em falta",()=>S.miss<40],["🚀","Giro forte","faturar R$ 4.000",()=>S.rev>=4000],["👥","Chefe de equipe","contratar os 3 funcionários",()=>STAFF.every(x=>S.staff[x[0]])],["🏗️","Loja reformada","comprar 4 melhorias",()=>Object.keys(S.upg).length>=4],["🎯","Metas em dia","cumprir as 4 metas",()=>S.goals.every(g=>g.ok)],["📆","Desafio cumprido","fechar um desafio do dia no azul",()=>S.seed&&S.cash>S.start]];
+const weekOf=d=>d<=7?0:d<=14?1:d<=21?2:3,payroll=()=>STAFF.reduce((a,x)=>a+(S.staff[x[0]]?x[3]:0),0);
+const goalTxt=g=>({rev:"faturar R$ "+g.a,waste:"perdas de até R$ "+g.a,miss:"no máximo "+g.a+" un. em falta"})[g.t];
+const rewTxt=([r,v])=>({cash:"+R$ "+v,rep:"+"+v+" reputação",pts:"+"+v+" pontos na nota",disc:"-"+Math.round(v*100)+"% nas melhorias"})[r];
+function mkGoals(){const k=S.k,f=store().fixed;return [["rev",Math.round(f*7*2.6*k/10)*10,["disc",Math.min(.5,.15*k)]],["waste",Math.round(70/k/5)*5,["cash",Math.round(120*k)]],["miss",Math.round(40/k),["rep",Math.round(8*k)]],["rev",Math.round(f*9*2.8*k/10)*10,["pts",Math.round(5*k)]]].map(([t,a,r])=>({t,a,r,ok:null}))}
+function weekEnd(){
+ if(![7,14,21,30].includes(S.day))return"";
+ const g=S.goals[weekOf(S.day)],w=S.wk;g.ok=g.t=="rev"?w.rev>=g.a:g.t=="waste"?w.waste<=g.a:w.miss<=g.a;S.wk={rev:0,waste:0,miss:0};let m;
+ if(g.ok){const [r,v]=g.r;if(r=="cash")S.cash+=v;else if(r=="rep")S.rep=clamp(S.rep+v,0,100);else if(r=="pts")S.bonus+=v;else S.updisc=v;m="Prêmio: "+rewTxt(g.r)}
+ else{const x=Math.round(5*S.k);S.rep=clamp(S.rep-x,0,100);m="Reputação -"+x}
+ snd(g.ok?2:4);return `<p class="card ${g.ok?"g":"r"}">${g.ok?"🎯 Meta cumprida":"❌ Meta falhou"}: ${goalTxt(g)}. ${m}</p>`;
+}
+function goalCard(){const i=weekOf(S.day),g=S.goals[i],w=S.wk,cur=g.t=="rev"?w.rev:g.t=="waste"?w.waste:w.miss;
+ return card("🎯 Meta da semana "+(i+1),`<p>${goalTxt(g)}</p><div class="bar"><i style="width:${Math.min(100,cur/g.a*100)}%;background:var(${g.t=="rev"?"--grn":"--red"})"></i></div><small>Agora: ${g.t=="miss"?cur+" un.":R(cur)} | fecha no dia ${[7,14,21,30][i]} | prêmio: ${rewTxt(g.r)} | falha: reputação -${Math.round(5*S.k)} | ${S.diff}</small>`)}
+function hire(k){S.staff[k]=!S.staff[k];snd(0);save();render()}
+function upgrade(k){const u=UPG.find(x=>x[0]==k),c=Math.round(u[3]*(1-S.updisc));if(S.cash<c||S.upg[k])return;S.cash-=c;S.sp+=c;S.upg[k]=1;snd(2);save();render()}
+const vNeg=()=>!S||S.over?card("Negócio","Abra uma loja primeiro."):`<p class="row"><span class="badge g">Caixa ${R(S.cash)}</span><span class="badge">Salários: ${R(payroll())}/dia</span>${S.updisc?`<span class="badge y">Desconto de ${Math.round(S.updisc*100)}%</span>`:""}</p><h2>👥 Equipe</h2><div class="grid">${STAFF.map(x=>card(x[1]+" "+x[2],`<p>${x[4]}</p><p><b>${R(x[3])}/dia</b></p><button class="${S.staff[x[0]]?"":"main"}" onclick="hire('${x[0]}')">${S.staff[x[0]]?"Demitir":"Contratar"}</button>`)).join("")}</div><h2>🏗️ Melhorias</h2><div class="grid">${UPG.map(u=>{const c=Math.round(u[3]*(1-S.updisc));return card(u[1]+" "+u[2],`<p>${u[4]}</p>${S.upg[u[0]]?'<span class="badge g">Instalada</span>':`<button class="main" ${S.cash<c?"disabled":""} onclick="upgrade('${u[0]}')">Comprar ${R(c)}</button>`}`)}).join("")}</div>`;
+const vAch=()=>card(`🎖️ Conquistas (${ACH.filter(a=>D.ach[a[1]]).length}/${ACH.length})`,ACH.map(a=>`<span class="badge ${D.ach[a[1]]?"g":""}" style="opacity:${D.ach[a[1]]?1:.5}" title="${a[2]}">${D.ach[a[1]]?a[0]:"🔒"} ${a[1]}</span>`).join(""));
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+render();
+</script>
+</body>
+</html>
